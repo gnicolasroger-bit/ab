@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulación MRU - Moto vs Auto</title>
+  <link rel="icon" href="https://emojiapi.dev/api/v1/1f3cd/64.png" />
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to bottom, #d9eaf7, #ffffff);
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #0077b6;
+      color: white;
+      padding: 1.5rem;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    header h1 {
+      margin: 0;
+    }
+    .enunciado {
+      text-align: center;
+      font-size: 1.1rem;
+      margin: 1.5rem auto;
+      max-width: 800px;
+      background: #e0f7fa;
+      border-left: 6px solid #0077b6;
+      padding: 1rem 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      background: #caf0f8;
+      padding: 1rem;
+      border-bottom: 2px solid #0077b6;
+    }
+    label {
+      font-weight: bold;
+    }
+    input, select, button {
+      padding: 0.4rem;
+      font-size: 1rem;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #0077b6;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #023e8a;
+    }
+    .road {
+      position: relative;
+      background: #555;
+      height: 150px;
+      margin: 2rem auto;
+      width: 90%;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .lane-line {
+      position: absolute;
+      top: 70px;
+      width: 100%;
+      height: 5px;
+      background: repeating-linear-gradient(90deg, yellow 0 30px, transparent 30px 60px);
+    }
+    .vehicle {
+      position: absolute;
+      bottom: 40px;
+      height: 60px;
+    }
+    .emoji {
+      font-size: 48px;
+      line-height: 1;
+      bottom: 40px;
+      position: absolute;
+      transition: left 0.1s linear;
+    }
+    .results {
+      text-align: center;
+      margin-bottom: 2rem;
+      font-size: 1.1rem;
+    }
+    .results span {
+      display: inline-block;
+      margin: 0.3rem 1rem;
+    }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background: #0077b6;
+      color: white;
+      font-size: 0.9rem;
+    }
+
+    @keyframes fadeOut {
+      0% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Simulación MRU: Moto 🏍️ persigue Auto 🚗</h1>
+  </header>
+
+  <div class="enunciado">
+    <p><strong>Enunciado:</strong> Una moto va en persecución de un automóvil. Si inicialmente se encontraban separados 100&nbsp;m, determine el tiempo en que lo alcanzará si las velocidades son de 72&nbsp;km/h y 15&nbsp;m/s respectivamente.</p>
+  </div>
+
+  <div class="controls">
+    <div>
+      <label>Distancia inicial:</label>
+      <input type="number" id="distancia" value="100"> 
+      <select id="unidadDistancia">
+        <option value="m">m</option>
+        <option value="km">km</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Velocidad Auto:</label>
+      <input type="number" id="velAuto" value="15">
+      <select id="unidadAuto">
+        <option value="m/s">m/s</option>
+        <option value="km/h">km/h</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Velocidad Moto:</label>
+      <input type="number" id="velMoto" value="72">
+      <select id="unidadMoto">
+        <option value="km/h">km/h</option>
+        <option value="m/s">m/s</option>
+      </select>
+    </div>
+
+    <div>
+      <button id="iniciar">Iniciar</button>
+      <button id="pausar">Pausar</button>
+      <button id="reiniciar">Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="road">
+    <div class="lane-line"></div>
+    <div id="auto" class="vehicle emoji">🚗</div>
+    <div id="moto" class="vehicle emoji">🏍️</div>
+  </div>
+
+  <div class="results">
+    <span>⏱ Tiempo: <strong id="tiempo">0.0 s</strong></span>
+    <span>📍 Posición Auto: <strong id="posAuto">0.0</strong></span>
+    <span>📍 Posición Moto: <strong id="posMoto">0.0</strong></span>
+    <span>📏 Distancia entre ellos: <strong id="distanciaActual">100.0</strong></span>
+  </div>
+
+  <footer>
+    © 2025 - Simulación MRU realizada por Nicolas González
+  </footer>
+
+  <!-- 🎉 Librería de confeti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    const auto = document.getElementById('auto');
+    const moto = document.getElementById('moto');
+    const tiempoHTML = document.getElementById('tiempo');
+    const posAutoHTML = document.getElementById('posAuto');
+    const posMotoHTML = document.getElementById('posMoto');
+    const distActualHTML = document.getElementById('distanciaActual');
+
+    const iniciarBtn = document.getElementById('iniciar');
+    const pausarBtn = document.getElementById('pausar');
+    const reiniciarBtn = document.getElementById('reiniciar');
+
+    let intervalo, tiempo = 0;
+    let corriendo = false;
+    const factorEscala = 0.5; // Más separación visual
+
+    function convertirVelocidad(v, unidad) {
+      return unidad === 'km/h' ? v * 1000 / 3600 : v;
+    }
+
+    function convertirDistancia(d, unidad) {
+      return unidad === 'km' ? d * 1000 : d;
+    }
+
+    function ajustarUnidades(valor, unidadBase) {
+      if (unidadBase.includes('km')) return (valor / 1000).toFixed(2);
+      return valor.toFixed(2);
+    }
+
+    function iniciarSimulacion() {
+      if (corriendo) return;
+      corriendo = true;
+
+      const dist = convertirDistancia(parseFloat(document.getElementById('distancia').value), document.getElementById('unidadDistancia').value);
+      const vAuto = convertirVelocidad(parseFloat(document.getElementById('velAuto').value), document.getElementById('unidadAuto').value);
+      const vMoto = convertirVelocidad(parseFloat(document.getElementById('velMoto').value), document.getElementById('unidadMoto').value);
+
+      const unidadDistancia = document.getElementById('unidadDistancia').value;
+      const unidadTiempo = document.getElementById('unidadAuto').value.includes('/h') ? 'h' : 's';
+
+      let posAuto = dist;
+      let posMoto = 0;
+
+      tiempo = 0;
+      moto.style.left = '50px';
+      auto.style.left = (50 + dist / factorEscala) + 'px';
+
+      clearInterval(intervalo);
+
+      intervalo = setInterval(() => {
+        tiempo += 0.1;
+        posAuto = dist + vAuto * tiempo;
+        posMoto = vMoto * tiempo;
+
+        const distanciaActual = Math.max(0, posAuto - posMoto);
+
+        tiempoHTML.textContent = unidadTiempo === 'h' ? (tiempo / 3600).toFixed(3) + ' h' : tiempo.toFixed(1) + ' s';
+        posAutoHTML.textContent = ajustarUnidades(posAuto, unidadDistancia);
+        posMotoHTML.textContent = ajustarUnidades(posMoto, unidadDistancia);
+        distActualHTML.textContent = ajustarUnidades(distanciaActual, unidadDistancia);
+
+        auto.style.left = (50 + posAuto / factorEscala) + 'px';
+        moto.style.left = (50 + posMoto / factorEscala) + 'px';
+
+        if (distanciaActual <= 0) {
+          clearInterval(intervalo);
+          corriendo = false;
+          auto.style.left = moto;
+          auto.style.left = moto.style.left;
+          mostrarCelebracion();
+        }
+      }, 100);
+    }
+
+    function pausarSimulacion() {
+      clearInterval(intervalo);
+      corriendo = false;
+    }
+
+    function reiniciarSimulacion() {
+      clearInterval(intervalo);
+      corriendo = false;
+      tiempo = 0;
+      tiempoHTML.textContent = '0.0 s';
+      posAutoHTML.textContent = '0.0';
+      posMotoHTML.textContent = '0.0';
+      distActualHTML.textContent = document.getElementById('distancia').value;
+      moto.style.left = '50px';
+      const dist = convertirDistancia(parseFloat(document.getElementById('distancia').value), document.getElementById('unidadDistancia').value);
+      auto.style.left = (50 + dist / factorEscala) + 'px';
+    }
+
+    function mostrarCelebracion() {
+      // 🎉 Lanzar confeti
+      confetti({
+        particleCount: 150,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+
+      // 🥳 Mostrar mensaje visual
+      const mensaje = document.createElement('div');
+      mensaje.textContent = '🎉 ¡La moto alcanzó al auto! 🎉';
+      mensaje.style.position = 'fixed';
+      mensaje.style.top = '30%';
+      mensaje.style.left = '50%';
+      mensaje.style.transform = 'translate(-50%, -50%)';
+      mensaje.style.background = '#ffffffcc';
+      mensaje.style.padding = '1rem 2rem';
+      mensaje.style.borderRadius = '10px';
+      mensaje.style.boxShadow = '0 0 15px rgba(0,0,0,0.2)';
+      mensaje.style.fontSize = '1.8rem';
+      mensaje.style.zIndex = 1000;
+      mensaje.style.textAlign = 'center';
+      mensaje.style.animation = 'fadeOut 3s ease-in-out forwards';
+      document.body.appendChild(mensaje);
+
+      // Eliminar después de 3 segundos
+      setTimeout(() => {
+        mensaje.remove();
+      }, 3000);
+    }
+
+    iniciarBtn.addEventListener('click', iniciarSimulacion);
+    pausarBtn.addEventListener('click', pausarSimulacion);
+    reiniciarBtn.addEventListener('click', reiniciarSimulacion);
+  </script>
+</body>
+</html>
